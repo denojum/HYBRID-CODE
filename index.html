@@ -481,6 +481,43 @@
       #printWorkout small{color:#444;font-size:6.5pt}
     }
   </style>
+  <style id="hc-wakelock">
+    /* Screen Wake Lock: dezente Display-Anzeige + Info-Bubble neben dem Timer-Status */
+    .timer-heading{position:relative}
+    .wake-wrap{display:inline-flex;align-items:center;gap:6px}
+    .wake-status{appearance:none;-webkit-appearance:none;margin:0;font-family:inherit;display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:6px 10px;border:1px solid rgba(196,208,218,.24);border-radius:999px;background:rgba(255,255,255,.03);color:#c4d0da;font-size:11px;font-weight:900;letter-spacing:.1em;line-height:1;white-space:nowrap;cursor:default;transition:color .2s,border-color .2s,background-color .2s}
+    .wake-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#8394a3;transition:background-color .2s,box-shadow .2s}
+    .wake-retry{display:none;font-size:13px;line-height:1}
+    .wake-status[data-state="active"]{color:#e5ff86;border-color:rgba(214,255,54,.3);background:rgba(214,255,54,.06)}
+    .wake-status[data-state="active"] .wake-dot{background:#d6ff36;box-shadow:0 0 0 3px rgba(214,255,54,.16),0 0 10px rgba(214,255,54,.5)}
+    .wake-status[data-state="denied"]{color:#ffb27a;border-color:rgba(255,154,92,.42);background:rgba(255,154,92,.07);cursor:pointer}
+    .wake-status[data-state="denied"]:hover{background:rgba(255,154,92,.16);border-color:rgba(255,154,92,.65)}
+    .wake-status[data-state="denied"] .wake-dot{background:#ff9a5c}
+    .wake-status[data-state="denied"] .wake-retry{display:inline}
+    .wake-status[data-state="unsupported"]{color:#9fadb9;border-style:dashed}
+    .wake-status[data-state="unsupported"] .wake-dot{background:transparent;border:1px solid #8394a3}
+    .wake-info-btn{appearance:none;-webkit-appearance:none;position:relative;display:inline-grid;place-items:center;flex:0 0 26px;width:26px;height:26px;margin:0;padding:0;border:1px solid rgba(196,208,218,.32);border-radius:50%;background:rgba(255,255,255,.03);color:#c4d0da;font:italic 900 14px/1 Georgia,"Times New Roman",serif;cursor:pointer;transition:color .2s,border-color .2s,background-color .2s}
+    .wake-info-btn::after{content:"";position:absolute;inset:-9px}
+    .wake-info-btn:hover,.wake-info-btn[aria-expanded="true"]{color:#e5ff86;border-color:rgba(214,255,54,.5);background:rgba(214,255,54,.08)}
+    .wake-status[data-state="denied"]+.wake-info-btn{color:#ffb27a;border-color:rgba(255,154,92,.55)}
+    .wake-status[data-state="denied"]+.wake-info-btn[aria-expanded="true"]{background:rgba(255,154,92,.14)}
+    .wake-status:focus-visible,.wake-info-btn:focus-visible,.wake-retry-btn:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+    .wake-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+    .wake-info{position:absolute;z-index:40;top:calc(100% + 10px);right:0;width:min(390px,100%);padding:15px 16px 16px;background:#101b25;border:1px solid #526474;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55);color:#e1e9ef;font-size:13px;font-weight:500;letter-spacing:0;line-height:1.5;text-align:left;text-transform:none;white-space:normal}
+    .wake-info[hidden]{display:none}
+    .wake-info-title{display:block;margin-bottom:6px;color:#fff;font-size:14px;font-weight:900}
+    .wake-info p{margin:0 0 9px;color:#c4d0da}
+    .wake-info ul{display:grid;gap:7px;margin:0;padding-left:18px}
+    .wake-info li b{color:#fff;font-weight:800}
+    .wake-info .wake-retry-btn{width:100%;min-height:44px;margin-top:13px;font-size:12px}
+    @media(max-width:640px){
+      .timer-heading{flex-wrap:wrap}
+      .timer-heading-actions{flex:1 1 100%;justify-content:flex-start}
+      .wake-status{font-size:10px;padding:6px 9px;gap:6px}
+      .wake-info{max-height:min(70vh,520px);overflow-y:auto}
+    }
+    @media(prefers-reduced-motion:reduce){.wake-status,.wake-dot,.wake-info-btn{transition:none}}
+  </style>
 </head>
 <body>
 <main class="app" id="wodApp">
@@ -594,7 +631,7 @@
 
   <section class="timer-section panel wizard-step" id="timerPanel" data-step="3" hidden aria-label="Intervalltimer für HYBRID CODE!">
     <div class="timer-inner">
-      <div class="timer-heading"><h2>Trainings-Timer</h2><div class="timer-heading-actions"><span class="timer-status" id="timerStatus">BEREIT</span><button class="button button-secondary fullscreen-btn" id="timerFullscreenBtn" type="button" aria-pressed="false">⛶ VOLLBILD</button></div></div>
+      <div class="timer-heading"><h2>Trainings-Timer</h2><div class="timer-heading-actions"><span class="timer-status" id="timerStatus">BEREIT</span><div class="wake-wrap"><button class="wake-status" id="wakeLockStatus" type="button" data-state="released" aria-disabled="true" tabindex="-1" title="Das Display darf sich automatisch ausschalten."><span class="wake-dot" aria-hidden="true"></span><span class="wake-text">DISPLAY FREIGEGEBEN</span><span class="wake-retry" aria-hidden="true">↻</span></button><button class="wake-info-btn" id="wakeInfoBtn" type="button" aria-expanded="false" aria-controls="wakeInfoPanel" aria-label="Hilfe zur Display-Sperre" title="Hilfe zur Display-Sperre">i</button><span class="wake-sr" id="wakeLockLive" role="status" aria-live="polite"></span><div class="wake-info" id="wakeInfoPanel" role="region" aria-label="Hilfe zur Display-Sperre" hidden></div></div><button class="button button-secondary fullscreen-btn" id="timerFullscreenBtn" type="button" aria-pressed="false">⛶ VOLLBILD</button></div></div>
       <div class="timer-layout">
         <div class="clock-card"><div class="phase-label" id="phaseLabel">BEREIT ZUM START</div><div class="clock" id="timerClock" aria-live="off">01:00</div><div class="current-exercise" id="timerExercise">Deine Einheit wartet auf den Start</div><div class="equipment-indicator"><span id="timerEquipmentLabel">BENÖTIGTE GERÄTE FÜR DIESE ÜBUNG</span><div class="equipment-chip-list" id="timerEquipment"><span class="equipment-empty">Wird nach der Trainingsauswahl angezeigt</span></div></div><div class="countdown-cue" id="countdownCue">BEREIT ZUM START</div><div class="timer-meta" id="timerMeta">3 Sätze · 60 Sek. Belastung · 60 Sek. Satzpause · 60 Sek. Wechselpause · 10 Sek. Vorlauf</div><div class="progress-track"><div class="progress-bar" id="timerProgress"></div></div></div>
         <div class="timer-side">
@@ -1194,6 +1231,135 @@
     }
   }
 
+  // ===== Screen Wake Lock: Display bleibt an, solange der Timer läuft =====
+  const wakeLock={
+    supported:'wakeLock' in navigator&&typeof navigator.wakeLock?.request==='function',
+    sentinel:null,     // aktiver WakeLockSentinel (oder null)
+    pending:false,     // true, solange eine request()-Anfrage läuft → keine parallelen Anfragen
+    wasRunning:false,  // letzter beobachteter Timer-Zustand (Flankenerkennung)
+    notified:false,    // automatischer Fehlerhinweis nur einmal pro Fehlerserie
+    status:'released'  // 'active' | 'released' | 'unsupported' | 'denied'
+  };
+  const WAKE_LOCK_UI={
+    active:{text:'DISPLAY AKTIV',title:'Das Display bleibt während des Trainings eingeschaltet.'},
+    released:{text:'DISPLAY FREIGEGEBEN',title:'Das Display darf sich automatisch ausschalten.'},
+    unsupported:{text:'NICHT UNTERSTÜTZT',title:'Dieser Browser kann das Display nicht wach halten. Tipps findest du unter dem i-Symbol.'},
+    denied:{text:'SPERRE ABGELEHNT',title:'Antippen, um die Display-Sperre erneut anzufordern.'}
+  };
+  const WAKE_LOCK_HELP={
+    denied:{
+      title:'Display-Sperre wurde abgelehnt',
+      intro:'Der Timer läuft normal weiter, aber das Display kann sich von selbst ausschalten. Das hilft:',
+      tips:[
+        ['Energiesparmodus ausschalten.','Auch ein sehr niedriger Akkustand kann die Sperre verhindern.'],
+        ['Erneut versuchen.','Tippe auf „SPERRE ABGELEHNT“ oder auf den Button unten.'],
+        ['Direkt im Browser öffnen.','In App-internen Browsern (z. B. aus Instagram, WhatsApp oder Mail) oder eingebetteten Seiten ist die Funktion oft gesperrt. Nutze Chrome oder Safari über HTTPS.'],
+        ['Browser aktualisieren.','Ältere Versionen lehnen die Funktion teils ab.'],
+        ['Notlösung:','Display-Abschaltzeit in den Geräteeinstellungen verlängern (Android: Display → Bildschirm-Timeout, iOS: Anzeige &amp; Helligkeit → Automatische Sperre).']
+      ]
+    },
+    unsupported:{
+      title:'Display-Sperre wird nicht unterstützt',
+      intro:'Dieser Browser kann das Display nicht von selbst wach halten. Der Timer läuft trotzdem. Das hilft:',
+      tips:[
+        ['Über HTTPS öffnen.','Über eine unverschlüsselte http://-Adresse ist die Funktion deaktiviert.'],
+        ['Browser wechseln oder aktualisieren.','Aktuelle Versionen von Chrome, Edge und Safari (iOS ab 16.4) unterstützen sie.'],
+        ['Notlösung:','Display-Abschaltzeit in den Geräteeinstellungen verlängern (Android: Display → Bildschirm-Timeout, iOS: Anzeige &amp; Helligkeit → Automatische Sperre).']
+      ]
+    },
+    ok:{
+      title:'So funktioniert die Display-Sperre',
+      intro:'Solange der Timer läuft, hält die App dein Display eingeschaltet.',
+      tips:[
+        ['Freigabe:','Bei Pause, Zurücksetzen und Trainingsende darf sich das Display wieder ausschalten.'],
+        ['Tab- oder App-Wechsel:','Der Browser löst die Sperre dabei selbst. Bei der Rückkehr fordert die App sie automatisch neu an.'],
+        ['Geht das Display trotzdem aus?','Prüfe den Energiesparmodus deines Geräts. Wird die Sperre abgelehnt, zeigt die Anzeige „SPERRE ABGELEHNT“ mit Tipps.']
+      ]
+    }
+  };
+  function renderWakeInfo(){
+    const panel=$('wakeInfoPanel');if(!panel)return;
+    const help=WAKE_LOCK_HELP[wakeLock.status]||WAKE_LOCK_HELP.ok;
+    panel.innerHTML=`<strong class="wake-info-title">${help.title}</strong><p>${help.intro}</p><ul>${help.tips.map(([head,text])=>`<li><b>${head}</b> ${text}</li>`).join('')}</ul>`
+      +(wakeLock.status==='denied'?'<button class="button button-secondary wake-retry-btn" type="button" data-wake-retry>↻ ERNEUT VERSUCHEN</button>':'');
+  }
+  function setWakeInfoOpen(open){
+    const panel=$('wakeInfoPanel'),button=$('wakeInfoBtn');
+    if(!panel||!button)return;
+    if(open)renderWakeInfo();
+    panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
+  }
+  function setWakeLockStatus(state){
+    const el=$('wakeLockStatus'),ui=WAKE_LOCK_UI[state];
+    if(!el||!ui||(wakeLock.status===state&&el.dataset.state===state))return;
+    const denied=state==='denied';
+    wakeLock.status=state;
+    el.dataset.state=state;el.title=ui.title;el.querySelector('.wake-text').textContent=ui.text;
+    el.setAttribute('aria-disabled',String(!denied));el.tabIndex=denied?0:-1;   // nur bei „abgelehnt“ bedienbar
+    if(denied)el.setAttribute('aria-label','Display-Sperre abgelehnt. Zum erneuten Versuch aktivieren.');else el.removeAttribute('aria-label');
+    $('wakeLockLive').textContent=ui.text;                                     // Screenreader-Ansage
+    if(!$('wakeInfoPanel').hidden)renderWakeInfo();                           // offene Hilfe passend zum Status halten
+  }
+  async function requestWakeLock(manual=false){
+    if(!wakeLock.supported||wakeLock.pending)return;
+    if(wakeLock.sentinel&&!wakeLock.sentinel.released)return;   // bereits aktiv
+    wakeLock.sentinel=null;
+    if(document.visibilityState!=='visible')return;             // im Hintergrund lehnt der Browser ab; visibilitychange holt es nach
+    wakeLock.pending=true;
+    try{
+      const sentinel=await navigator.wakeLock.request('screen');
+      if(!running||sentinel.released){                           // Timer wurde während der Anfrage gestoppt bzw. Sperre schon wieder weg
+        if(!sentinel.released)await sentinel.release().catch(()=>{});
+        return;
+      }
+      wakeLock.sentinel=sentinel;wakeLock.notified=false;
+      sentinel.addEventListener('release',()=>onWakeLockReleased(sentinel),{once:true});
+      setWakeLockStatus('active');
+      if(manual)showToast('Display bleibt jetzt eingeschaltet.');
+    }catch(error){
+      if(document.visibilityState!=='visible'||!running){setWakeLockStatus('released');return;}   // Tabwechsel/Stopp, kein echter Fehler
+      setWakeLockStatus('denied');
+      if(manual)showToast('Display-Sperre weiterhin abgelehnt. Tipps findest du unter dem i-Symbol.');
+      else if(!wakeLock.notified){wakeLock.notified=true;showToast('Display-Sperre abgelehnt. Tipps findest du unter dem i-Symbol.');}
+    }finally{wakeLock.pending=false;}
+  }
+  async function releaseWakeLock(){
+    if(!wakeLock.supported)return;
+    const sentinel=wakeLock.sentinel;
+    wakeLock.sentinel=null;                                      // zuerst leeren, damit der release-Handler den Eintrag ignoriert
+    setWakeLockStatus('released');
+    if(!sentinel||sentinel.released)return;
+    try{await sentinel.release();}catch(_){/* bereits vom System freigegeben */}
+  }
+  // Das Betriebssystem kann die Sperre jederzeit beenden (Tab im Hintergrund, Energiesparen, Sperrbildschirm).
+  function onWakeLockReleased(sentinel){
+    if(wakeLock.sentinel!==sentinel)return;                      // eigene Freigabe, Status ist bereits gesetzt
+    wakeLock.sentinel=null;
+    setWakeLockStatus('released');
+  }
+  // Wird nach jeder Timer-Änderung aufgerufen; reagiert nur auf den Wechsel „läuft“ ⇄ „läuft nicht“.
+  // Deckt damit Start, Pause, Fortsetzen, Überspringen, Reset und Trainingsende ab.
+  function syncWakeLock(){
+    if(!wakeLock.supported||running===wakeLock.wasRunning)return;
+    wakeLock.wasRunning=running;
+    if(running)requestWakeLock();else releaseWakeLock();
+  }
+  // Rückkehr zum Tab: Sperre wurde automatisch freigegeben → bei laufendem Timer neu anfordern.
+  function onWakeLockVisibilityChange(){
+    if(wakeLock.supported&&document.visibilityState==='visible'&&running)requestWakeLock();
+  }
+  // Ein Klick-Listener für alles: Pille (Neuversuch), Info-Bubble, Button im Hilfefenster, Klick daneben.
+  function onWakeLockClick(event){
+    const target=event.target;
+    if(target.closest('#wakeLockStatus')||target.closest('[data-wake-retry]')){
+      if(wakeLock.status==='denied'&&running)requestWakeLock(true);
+      return;
+    }
+    if(target.closest('#wakeInfoBtn')){setWakeInfoOpen($('wakeInfoPanel').hidden);return;}
+    if(!$('wakeInfoPanel').hidden&&!target.closest('#wakeInfoPanel'))setWakeInfoOpen(false);
+  }
+  setWakeLockStatus(wakeLock.supported?'released':'unsupported');
+
   function renderTimer(){
     const p=phases[phaseIndex];
     const clockCard=$('timerClock').closest('.clock-card');
@@ -1222,6 +1388,7 @@
     else{totalLeft=remainingMs/1000;for(let i=phaseIndex+1;i<phases.length;i++)totalLeft+=phases[i].duration;}
     $('totalRemaining').textContent=workout.length?(completed?'00:00':formatClock(totalLeft)):'–';
     updateNextDisplay();updateTimerSequence();updateTimerEquipment();
+    syncWakeLock();
   }
   function resetTimer(showMessage=false){
     if(ticker!==null){clearInterval(ticker);ticker=null;}running=false;paused=false;completed=false;phases=[];phaseIndex=0;remainingMs=0;phaseDurationMs=0;deadline=0;lastBeepSecond=null;renderTimer();if(showMessage)showToast('Timer zurückgesetzt.');
@@ -1630,6 +1797,7 @@
   $('startWorkoutBtn').addEventListener('click',()=>{resetTimer(false);goToStep(3);startOrPause();});
   $('timerStartBtn').addEventListener('click',startOrPause);$('timerSkipBtn').addEventListener('click',skipPhase);$('timerResetBtn').addEventListener('click',()=>resetTimer(true));
   $('timerFullscreenBtn').addEventListener('click',()=>setTimerFullscreen(!timerFullscreen));
+  document.addEventListener('visibilitychange',onWakeLockVisibilityChange);document.addEventListener('click',onWakeLockClick);
   $('addEquipmentBtn').addEventListener('click',addEquipment);$('newEquipmentInput').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addEquipment();}});
   $('equipmentInventory').addEventListener('change',event=>{const input=event.target.closest('input[data-inventory-equipment]');if(!input)return;const eq=input.dataset.inventoryEquipment;if(input.checked)availableEquipment.add(eq);else availableEquipment.delete(eq);availableEquipment.add('Körpergewicht');persist();renderEquipmentInventory();setupCatalogFilters();renderCatalog();});
   $('addExerciseForm').addEventListener('submit',addExercise);$('editExerciseForm').addEventListener('submit',saveEdit);$('saveEditBtn').addEventListener('click',saveEdit);
@@ -1666,7 +1834,7 @@
   $('exportMenu').addEventListener('click',event=>{const btn=event.target.closest('[data-export]');if(btn)handleWorkoutExport(btn.dataset.export);});
   $('importWorkoutFile').addEventListener('change',event=>importWorkoutFile(event.target.files?.[0]));
   document.addEventListener('click',event=>{if(!$('exportMenu').hidden&&!event.target.closest('.export-toolbar')){$('exportMenu').hidden=true;$('exportMenuBtn').setAttribute('aria-expanded','false');}});
-  document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(timerFullscreen)setTimerFullscreen(false);if(!$('adminBackdrop').hidden)closeAdminGate(false);if(!$('editBackdrop').hidden)closeEdit();if(!$('soundPanel').hidden)closeSoundPanel();if(!$('themePanel').hidden){$('themePanel').hidden=true;$('themeToggle').setAttribute('aria-expanded','false');}});
+  document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;if(!$('wakeInfoPanel').hidden){setWakeInfoOpen(false);$('wakeInfoBtn').focus();return;}if(timerFullscreen)setTimerFullscreen(false);if(!$('adminBackdrop').hidden)closeAdminGate(false);if(!$('editBackdrop').hidden)closeEdit();if(!$('soundPanel').hidden)closeSoundPanel();if(!$('themePanel').hidden){$('themePanel').hidden=true;$('themeToggle').setAttribute('aria-expanded','false');}});
 
 
   // Seiten- und Schrittnavigation
